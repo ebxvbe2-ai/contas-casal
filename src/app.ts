@@ -315,7 +315,7 @@ function viewHist(): string {
 
 function viewExp(): string {
   return `<h1>Exportar e compartilhar</h1>
-    <div class="card"><p>Gera um arquivo Excel com todos os meses: resumo, contas fixas, gastos não planejados, investimentos e pagamentos.</p><button class="btn sec" data-export>Exportar para Excel</button></div>
+    <div class="card"><p>Gera um arquivo Excel no mesmo formato da planilha de vocês (planejamento e acompanhamento mensal), com uma aba de pagamentos no final.</p><button class="btn sec" data-export>Exportar para Excel</button></div>
     <h2>Compartilhar com a Wenya</h2>
     <div class="card"><p class="mute">Abra o endereço do site no celular dela e cole o código secreto de vocês (só na primeira vez). Os dados são os mesmos e aparecem na hora.</p>
     <input type="text" readonly value="${location.origin}${location.pathname}" style="font-size:13px" data-select></div>`;
@@ -502,7 +502,7 @@ app.addEventListener('click', async (e) => {
   }
   if (d.chip) { catKey = d.chip as CategoryKey | 'all'; animNext = true; return render(); }
   if ('add' in d) return openSheet();
-  if ('export' in d) { exportXlsx(store.listMonths()).catch((err) => alert('Erro ao exportar: ' + err.message)); return; }
+  if ('export' in d) { exportXlsx(store.listMonths(), store.getSettings()).catch((err) => alert('Erro ao exportar: ' + err.message)); return; }
   if ('prev' in d) { monthId = shiftMonth(monthId, -1); slide = 'prev'; animNext = true; return render(); }
   if ('next' in d) { monthId = shiftMonth(monthId, 1); slide = 'next'; animNext = true; return render(); }
   const row = el.closest('[data-cat],[data-ex]') as HTMLElement | null;

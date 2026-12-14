@@ -16,8 +16,8 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "firebase": "^13.5.0",
-    "write-excel-file": "^4.1.13"
+    "fflate": "^0.8.4",
+    "firebase": "^13.5.0"
   },
   "private": true,
   "type": "module"
