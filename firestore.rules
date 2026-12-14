@@ -1,0 +1,13 @@
+rules_version = '2';
+// Modelo. No console do Firebase, TROQUE_PELO_CODIGO vira o código secreto, que NUNCA entra neste repositório.
+// Só quem tem o código lê e grava; ninguém apaga um mês inteiro.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /households/{hid}/meta/{id} {
+      allow read, create, update: if hid == 'TROQUE_PELO_CODIGO';
+    }
+    match /households/{hid}/months/{month} {
+      allow read, create, update: if hid == 'TROQUE_PELO_CODIGO';
+    }
+  }
+}

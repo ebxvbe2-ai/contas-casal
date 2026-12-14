@@ -1,0 +1,24 @@
+{
+  "name": "contas-casal",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "test": "vitest run"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "firebase": "^13.5.0",
+    "write-excel-file": "^4.1.13"
+  },
+  "private": true,
+  "type": "module"
+}

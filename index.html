@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<!-- trava do navegador: só roda código do próprio site e só conversa com o Google -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.google.com/images/cleardot.gif; connect-src 'self' https://*.googleapis.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Contas">
+<meta name="theme-color" content="#181511">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png?v=4">
+<link rel="icon" type="image/png" href="./apple-touch-icon.png?v=4">
+<link rel="manifest" href="./manifest.webmanifest">
+<title>Contas do Casal</title>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<linearGradient id="g-ouro" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fbeebc"/><stop offset=".45" stop-color="#d4ad5a"/><stop offset="1" stop-color="#96702a"/></linearGradient>
+<linearGradient id="g-lilas" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#e6dcff"/><stop offset=".45" stop-color="#b08ae6"/><stop offset="1" stop-color="#7c56c4"/></linearGradient>
+<linearGradient id="g-laranja" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffcf9e"/><stop offset=".45" stop-color="#f47b20"/><stop offset="1" stop-color="#b5540a"/></linearGradient>
+</svg>
+<div id="app"></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "Contas do Casal",
+  "short_name": "Contas",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#181511",
+  "theme_color": "#181511",
+  "icons": [
+    { "src": "apple-touch-icon.png?v=4", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png?v=4", "sizes": "512x512", "type": "image/png" }
+  ]
+}
