@@ -147,3 +147,6 @@ main.from-next{animation:in-right .3s cubic-bezier(.2,.7,.2,1)}main.from-prev{an
 #splash img{display:block;width:104px;height:104px;border-radius:50%}
 #splash b{font:700 clamp(24px,8vw,34px)/1.3 Coin,Georgia,serif;color:#dcbc72;white-space:nowrap;animation-delay:.15s}
 @keyframes splashin{from{opacity:0}to{opacity:1}}
+
+/* a regra geral de Reduzir movimento desliga tudo; o fade da abertura e so opacidade, entao fica */
+@media (prefers-reduced-motion:reduce){#splash span,#splash b{animation:splashin .6s ease-out both!important}#splash b{animation-delay:.15s!important}#splash{transition:opacity .4s ease!important}}
