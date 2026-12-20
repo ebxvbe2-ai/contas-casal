@@ -1,5 +1,6 @@
 import { forgetCode, householdCode } from './household';
 import { FirestoreStore } from './firestoreStore';
+import { hideSplash } from './splash';
 import { exportXlsx } from './exportXlsx';
 import { lineChart, multiLineChart, stackedColumns, tableView } from './charts';
 import { clearMonth, hasContent, inheritedProportion, budgetSplit, copyFixed, currentMonthId, monthLabel, proportionFromSettings, shiftMonth, summarize } from './core/calc';
@@ -11,7 +12,7 @@ import { CATEGORIES, PAYERS, PAYER_NAME, type CategoryKey, type Month, type Paye
 const hid = householdCode();
 const store = new FirestoreStore(hid);
 let slow = false;
-store.ready.then(() => render());
+store.ready.then(() => { render(); hideSplash(); });
 setTimeout(() => { if (!store.loaded) { slow = true; render(); } }, 8000);
 
 type Tab = 'home' | 'mes' | 'plan' | 'hist' | 'exp';
