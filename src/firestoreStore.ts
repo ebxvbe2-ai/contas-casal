@@ -7,14 +7,22 @@ import { DEFAULT_SETTINGS, type Store } from './store';
 
 /** Documentos: households/{hid}/meta/settings e households/{hid}/months/{YYYY-MM}.
  *  Extras ficam num mapa (por id) para dois celulares editarem lançamentos diferentes sem se sobrescrever. */
+/** Estado da bolinha: ok = tudo no servidor; pending = conectando ou enviando; offline; error. */
+export type SyncState = 'ok' | 'pending' | 'offline' | 'error';
+const SYNC_KEY = 'financas:sync'; // quando este aparelho viu o servidor com tudo enviado (ms)
+const OFFLINE_AFTER = 10_000; // sem resposta do servidor por tanto tempo = offline
+
 export class FirestoreStore implements Store {
   private fns: Array<() => void> = [];
   private settings: Settings = DEFAULT_SETTINGS;
   private months: Record<string, Month> = {};
   ready: Promise<void>;
   error: string | null = null;
-  /** Só vira true com as duas respostas do servidor; antes disso nada é gravado. */
+  /** Vira true com as duas respostas do servidor, ou do cache se este aparelho já sincronizou antes (abrir sem internet). Antes disso nada é gravado. */
   loaded = false;
+  private cache = { s: true, m: true }; // true = só o aparelho respondeu
+  private pend = { s: false, m: false }; // true = há lançamento ainda não confirmado pelo servidor
+  private cacheSince: number | null = Date.now();
 
   constructor(private hid: string) {
     let n = 0;
@@ -24,10 +32,13 @@ export class FirestoreStore implements Store {
     const meta = { includeMetadataChanges: true }; // avisa quando o servidor confirma um cache vazio
     const fail = (e: Error) => { resolve(); this.fail(e); };
     const base = ['households', hid] as const;
+    // Cache só vale se este aparelho já recebeu os dados do servidor alguma vez.
+    const synced = this.lastSync() !== null;
     let firstS = true, firstM = true;
     onSnapshot(doc(db, ...base, 'meta', 'settings'), meta, (s) => {
       if (s.exists()) this.settings = cleanSettings(s.data());
-      if (firstS && !s.metadata.fromCache) { firstS = false; done(); }
+      this.mark('s', s.metadata.fromCache, s.metadata.hasPendingWrites);
+      if (firstS && (!s.metadata.fromCache || (synced && s.exists()))) { firstS = false; done(); }
       this.notify();
     }, fail);
     onSnapshot(collection(db, ...base, 'months'), meta, (snap) => {
@@ -36,9 +47,27 @@ export class FirestoreStore implements Store {
         if (m) this.months[ch.doc.id] = m;
         else delete this.months[ch.doc.id];
       }
-      if (firstM && !snap.metadata.fromCache) { firstM = false; done(); }
+      this.mark('m', snap.metadata.fromCache, snap.metadata.hasPendingWrites);
+      if (firstM && (!snap.metadata.fromCache || (synced && !snap.empty))) { firstM = false; done(); }
       this.notify();
     }, fail);
+  }
+
+  private mark(k: 's' | 'm', fromCache: boolean, pending: boolean) {
+    this.cache[k] = fromCache; this.pend[k] = pending;
+    if (this.cache.s || this.cache.m) this.cacheSince ??= Date.now(); else this.cacheSince = null;
+    if (this.syncState() === 'ok') try { localStorage.setItem(SYNC_KEY, String(Date.now())); } catch { /* sem armazenamento: só perde o horário */ }
+  }
+  /** Horário (ms) da última vez que o servidor confirmou tudo, ou null se este aparelho nunca sincronizou. */
+  lastSync(): number | null {
+    try { return Number(localStorage.getItem(SYNC_KEY)) || null; } catch { return null; }
+  }
+  hasPending() { return this.pend.s || this.pend.m; }
+  syncState(): SyncState {
+    if (this.error) return 'error';
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'offline';
+    if (this.cacheSince !== null) return Date.now() - this.cacheSince > OFFLINE_AFTER ? 'offline' : 'pending';
+    return this.hasPending() ? 'pending' : 'ok';
   }
 
   private notify() { this.fns.forEach((f) => f()); }

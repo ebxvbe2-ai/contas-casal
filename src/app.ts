@@ -28,6 +28,32 @@ const sheetRoot = document.body.appendChild(Object.assign(document.createElement
 const tipEl = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'tip' }));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/* ───────────── Bolinha de sincronização ───────────── */
+const syncEl = document.body.appendChild(Object.assign(document.createElement('button'), { id: 'sync', type: 'button' }));
+function clock(t: number | null): string {
+  if (!t) return 'nunca';
+  const d = new Date(t), hm = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  return d.toDateString() === new Date().toDateString() ? hm : `${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} ${hm}`;
+}
+function paintSync() {
+  const st = store.syncState(), p = store.hasPending(), last = clock(store.lastSync());
+  const [label, msg] = {
+    ok: ['Salvo', `Tudo salvo no servidor. Última conferência: ${last}.`],
+    pending: p ? ['Enviando', 'Enviando seus lançamentos. Deixe o app aberto até ficar verde.'] : ['Conectando', 'Conectando ao servidor…'],
+    offline: p
+      ? ['Offline · guardado', 'Sem internet. Seus lançamentos estão guardados no celular e vão ser enviados quando a internet voltar. Deixe o app aberto.']
+      : ['Offline', `Sem internet. Você vê os dados da última conferência (${last}). Pode lançar: fica guardado no celular.`],
+    error: ['Erro', 'Houve um erro com o banco. Confira a internet e tente de novo.'],
+  }[st];
+  syncEl.className = st; syncEl.innerHTML = `<i></i>${label}`; syncEl.dataset.msg = msg; syncEl.setAttribute('aria-label', msg);
+}
+syncEl.addEventListener('click', () => toast(syncEl.dataset.msg ?? '', 7000));
+store.subscribe(paintSync);
+addEventListener('online', paintSync); addEventListener('offline', paintSync);
+document.addEventListener('visibilitychange', paintSync);
+setInterval(paintSync, 4000); // o "offline" por demora aparece sem evento
+paintSync();
+
 // Cartão desenhado: o emoji 💳 não aceita outra cor.
 // ícones das contas: mesma linha fina do menu; os degradês (g-ouro, g-lilas, g-laranja) ficam no index.html
 const cat = (d: string, g = 'ouro') => `<svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="url(#g-${g})" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -313,12 +339,24 @@ function viewHist(): string {
   }).join('') + history;
 }
 
+let persisted: boolean | null = null; // o aparelho aceitou não apagar os dados?
+void navigator.storage?.persisted?.().then((v) => { persisted = v; });
+
+function safetyCard(): string {
+  const swOk = 'serviceWorker' in navigator;
+  return `<h2>Segurança dos dados</h2><div class="card">
+    <p>Última vez que o servidor confirmou tudo: <b>${clock(store.lastSync())}</b></p>
+    <p class="mute">Proteção contra o aparelho apagar dados: ${persisted ? 'ativa ✓' : 'não garantida pelo aparelho. Abra o app todo dia ou exporte para Excel de vez em quando.'}</p>
+    ${swOk ? '' : '<p class="mute"><b>Este navegador não guarda o app para abrir sem internet.</b> No iPhone, abra o endereço no Safari e use Compartilhar → Adicionar à Tela de Início.</p>'}</div>`;
+}
+
 function viewExp(): string {
   return `<h1>Exportar e compartilhar</h1>
     <div class="card"><p>Gera um arquivo Excel no mesmo formato da planilha de vocês (planejamento e acompanhamento mensal), com uma aba de pagamentos no final.</p><button class="btn sec" data-export>Exportar para Excel</button></div>
     <h2>Compartilhar com a Wenya</h2>
     <div class="card"><p class="mute">Abra o endereço do site no celular dela e cole o código secreto de vocês (só na primeira vez). Os dados são os mesmos e aparecem na hora.</p>
-    <input type="text" readonly value="${location.origin}${location.pathname}" style="font-size:13px" data-select></div>`;
+    <input type="text" readonly value="${location.origin}${location.pathname}" style="font-size:13px" data-select></div>
+    ${safetyCard()}`;
 }
 
 /* ───────────── Render ───────────── */
@@ -329,7 +367,7 @@ const TABS: Array<[Tab, string, string]> = [['home', ico('home', 'M3 11.3 12 4l9
 function render() {
   const animate = animNext && !reduced; animNext = false;
   const err = store.error ? `<div class="settle warn" style="margin:12px">${esc(store.error)}<small>Confira a internet e tente de novo.</small><button class="pay" data-reload>Tentar de novo</button><button class="pay" data-forget>Digitar o código de novo</button></div>` : '';
-  const wait = slow || !navigator.onLine ? 'Sem internet ou conexão lenta. O app abre sozinho quando a conexão voltar.' : 'Conectando ao banco. Precisa de internet.';
+  const wait = slow || !navigator.onLine ? 'Sem internet ou conexão lenta. Este aparelho ainda não guardou os dados: conecte à internet uma vez e depois ele abre sem internet.' : 'Conectando ao banco. Precisa de internet.';
   const v = !store.loaded
     ? store.error ? '' : `<div class="card"><b>Carregando seus dados…</b><p class="mute">${wait}</p></div>`
     : { home: () => viewHome(animate), mes: viewMes, plan: viewPlan, hist: viewHist, exp: viewExp }[tab]();
@@ -379,9 +417,9 @@ function closeSheet(ok = false) {
   old.forEach((n) => n.classList.add('closing'));
   setTimeout(() => old.forEach((n) => n.remove()), 200);
 }
-function toast(msg: string) {
-  const t = Object.assign(document.createElement('div'), { className: 'toast', textContent: msg });
-  document.body.appendChild(t); setTimeout(() => t.remove(), 2200);
+function toast(msg: string, ms = 2200) {
+  const t = Object.assign(document.createElement('div'), { className: ms > 3000 ? 'toast long' : 'toast', textContent: msg });
+  document.body.appendChild(t); setTimeout(() => t.remove(), ms);
 }
 sheetRoot.addEventListener('click', (e) => {
   const el = (e.target as HTMLElement).closest('button,[data-close]') as HTMLElement | null;
