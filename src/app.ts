@@ -275,11 +275,12 @@ function viewMes(): string {
   const copy = n ? `<button class="btn sec copy" data-copy>Copiar contas fixas de ${monthLabel(before.id).split(' ')[0]} (${n})</button>` : '';
   return `<div class="nav"><button data-prev aria-label="Mês anterior">‹</button><strong>${cap(monthLabel(monthId))}</strong><button data-next aria-label="Próximo mês">›</button></div>
     ${settleBox(m)}
-    <h2>Contas fixas</h2>${copy}<div class="card">${cats}</div>
+    <h2>Contas fixas</h2><div class="card">${cats}</div>
     <h2>Gastos não planejados</h2>
     <div class="card">${extras || '<div class="mute">Nenhum lançamento neste mês.</div>'}
       <button class="btn sec add" data-add>+ Adicionar gasto</button>
       <p class="mute">Raphael lançou ${formatMoney(ex('raphael'))} · Wenya lançou ${formatMoney(ex('wenya'))}</p></div>
+    ${copy}
     <h2>Resumo</h2>
     <div class="card sum"><span>Parte do Raphael</span><b>${formatMoney(s.shareRaphael)}</b><span>Parte da Wenya</span><b>${formatMoney(s.shareWenya)}</b>
       <span>Raphael pagou</span><b>${formatMoney(s.paidRaphael)}</b><span>Wenya pagou</span><b>${formatMoney(s.paidWenya)}</b></div>
@@ -512,7 +513,10 @@ app.addEventListener('click', async (e) => {
   if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur(); // salva antes de agir
   if (d.home) { homeId = d.home; slide = d.dir as 'prev' | 'next'; animNext = true; hideTip(); return render(); }
   if ('copy' in d) {
-    const m = store.getMonth(monthId);
+    const src = monthLabel(shiftMonth(monthId, -1)).split(' ')[0], name = monthLabel(monthId);
+    if (!(await ask(`Copiar as contas fixas de ${src} para ${name}?`, 'Continuar'))) return;
+    if (!(await ask(`Tem certeza? Só entram as contas que estão vazias em ${name}. As que já têm valor não mudam.`, 'Sim, copiar'))) return;
+    const m = store.getMonth(monthId); // relê: o outro celular pode ter mudado algo
     if (copyFixed(store.getMonth(shiftMonth(monthId, -1)), m)) { store.saveMonth(m); toast('Contas copiadas ✓'); }
     return render();
   }

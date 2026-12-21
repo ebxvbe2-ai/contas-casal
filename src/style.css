@@ -152,3 +152,4 @@ main.from-next{animation:in-right .3s cubic-bezier(.2,.7,.2,1)}main.from-prev{an
 
 /* a regra geral de Reduzir movimento desliga tudo; o fade da abertura e so opacidade, entao fica */
 @media (prefers-reduced-motion:reduce){#splash span,#splash b{animation:splashin .6s ease-out both!important}#splash b{animation-delay:.15s!important}#splash{transition:opacity .4s ease!important}}
+.card + .copy{margin-top:12px}
