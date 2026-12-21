@@ -11,6 +11,14 @@ const month = (id: string, value = 80000) => {
 const pay = (kind: 'conta' | 'inv', person: 'raphael' | 'wenya', amount: number, removedAt?: number) =>
   ({ id: String(Math.random()), kind, person, amount, paidAt: 1, removedAt });
 
+test('o cartão do Início olha só o mês mostrado: dívida de outro mês não aparece', () => {
+  const sep = month('2026-09'), dec = month('2026-12');
+  expect(pendingList([sep], '2026-09', '')).toHaveLength(1);
+  expect(pendingList([dec], '2026-12', '')).toHaveLength(1);
+  dec.categories.aluguel.amount = 0;
+  expect(pendingList([dec], '2026-12', '')).toEqual([]); // dezembro quitado/zerado não depende de setembro
+});
+
 test('pago quita; valor novo volta a pendente com o total; estorno também', () => {
   const m = month('2026-05');
   m.payments.push(pay('conta', 'wenya', 40000));

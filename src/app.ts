@@ -114,23 +114,17 @@ const other = (p: Payer) => PAYER_NAME[p === 'raphael' ? 'wenya' : 'raphael'];
 const payBtn = (kind: PayKind, person: Payer, month: string, label = 'Marcar como pago') => `<button class="pay" data-pay="${kind}|${person}|${month}">${label}</button>`;
 const unpayBtn = (kind: PayKind, person: Payer, month: string) => `<button class="x" data-unpay="${kind}|${person}|${month}">Estornar</button>`;
 
-/** Quem deve quanto, em todos os meses até o atual. */
-function pendingCard(): string {
-  const now = currentMonthId();
-  const all = store.listMonths();
-  const list = pendingList(all, now, store.getSettings().savedMonth);
-  const open = all.filter((m) => m.id <= now && summarize(m).unassigned > 0).sort((a, b) => a.id.localeCompare(b.id));
-  const when = (id: string) => `${cap(monthLabel(id))}${id === now ? ' · em andamento' : ''}`;
+/** Quem deve quanto no mês mostrado. Cada mês é independente; marcar como pago fica na aba Mês. */
+function pendingCard(m: Month): string {
+  if (m.id > currentMonthId()) return ''; // mês futuro: ainda não há o que dever
+  const list = pendingList([m], m.id, store.getSettings().savedMonth);
   const people = PAYERS.map((p) => {
-    const mine = list.filter((i) => i.person === p);
-    if (!mine.length) return '';
-    return `<div class="pend-head"><b>${PAYER_NAME[p]} deve</b><b>${formatMoney(mine.reduce((a, i) => a + i.amount, 0))}</b></div>` +
-      mine.map((i) => `<div class="pend"><span class="tx"><b>${ORIGIN[i.kind]}</b><span class="mute">${when(i.month)}</span></span><b>${formatMoney(i.amount)}</b>${payBtn(i.kind, p, i.month, 'Marcar pago')}</div>`).join('');
+    const total = list.filter((i) => i.person === p).reduce((a, i) => a + i.amount, 0);
+    return total ? `<div class="pend-head"><b>${PAYER_NAME[p]} deve</b><b>${formatMoney(total)}</b></div>` : '';
   }).join('');
-  const missing = open.map((m) => `<div class="pend"><span class="tx"><b>Falta informar quem pagou</b><span class="mute">${when(m.id)}</span></span><button class="pay" data-go="${m.id}">Ver</button></div>`).join('');
+  const missing = summarize(m).unassigned > 0 ? `<div class="pend"><span class="tx"><b>Falta informar quem pagou</b></span><button class="pay" data-go="${m.id}">Ver</button></div>` : '';
   return `<div class="card"><h3>Pendências em aberto</h3>${people + missing || '<p class="mute">Tudo em dia ✓</p>'}</div>`;
 }
-
 function payRow(month: string, p: Payment, m: Month): string {
   const state = p.removedAt ? `estornado em ${day(p.removedAt)}` : settledBy(m, p.kind, p.person)?.id === p.id ? 'válido' : 'o valor mudou depois';
   return `<div class="pend"><span class="tx"><b>${PAYER_NAME[p.person]} · ${ORIGIN[p.kind]}</b><span class="mute">${cap(monthLabel(month))} · pago em ${day(p.paidAt)} · ${state}</span></span><b>${formatMoney(p.amount)}</b></div>`;
@@ -248,7 +242,7 @@ function viewHome(animate: boolean): string {
 
   const arrow = (dir: 'prev' | 'next', to: string | undefined, icon: string, label: string) => `<button data-home="${to ?? ''}" data-dir="${dir}" aria-label="${label}" ${to ? '' : 'disabled'}>${icon}</button>`;
   const hello = `<div class="hello"><b>Finanças RW$</b></div><div class="nav">${arrow('prev', prev?.id, '‹', 'Mês anterior')}<strong>${cap(monthLabel(hm))}</strong>${arrow('next', idx >= 0 ? pts[idx + 1]?.id : undefined, '›', 'Próximo mês')}</div>`;
-  return hello + hero + pendingCard() + tiles + (now ? whereBars(m, s.total, animate) : '') + c3 + investCard(m) + c1 + c2 + `<p class="mute" style="text-align:center">${store.listMonths().length} meses carregados · versão ${__BUILD__}</p>`;
+  return hello + hero + pendingCard(m) + tiles + (now ? whereBars(m, s.total, animate) : '') + c3 + investCard(m) + c1 + c2 + `<p class="mute" style="text-align:center">${store.listMonths().length} meses carregados · versão ${__BUILD__}</p>`;
 }
 
 /* ───────────── Mês ───────────── */
